@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pipeline Lens</title>
+<meta name="description" content="Paste a GitHub Actions workflow to see its job graph, simulate how long it takes on 1 to 10 runners, and find security problems. Everything runs in your browser.">
+<meta property="og:title" content="Pipeline Lens">
+<meta property="og:description" content="See, time and review a GitHub Actions workflow in the browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://azmy1-wq.github.io/pipeline-lens.html">
+<meta property="og:image" content="https://azmy1-wq.github.io/lens.jpg">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0d14,#eef1fb);--soft:light-dark(#4a5064,#aab2cc);--zone:light-dark(#eef2ff,#131a30);--line:light-dark(#cdd6f5,#2a3458);--blue:#1240e0;--link:light-dark(#1240e0,#9db2ff);--bar:light-dark(#b9c8ff,#33457f);--red:light-dark(#b3141f,#ff8d92);--amber:light-dark(#8a5200,#ffc266)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.15;margin:0;letter-spacing:-.01em}
+h2{font-size:22px}h3{font-size:17px}p{margin:0}a{color:var(--link)}button,textarea,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid #ffb800;outline-offset:2px}
+.wrap{padding-inline:max(20px,calc((100vw - 1320px)/2))}.soft{color:var(--soft)}pre,textarea{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--blue);color:#fff;padding-block:18px 26px}header a{color:#fff}
+header nav{display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 20px;font-size:15px}header nav a{min-height:44px;display:inline-flex;align-items:center}
+header h1{font-size:clamp(30px,4vw,42px);margin-top:6px}header p{max-width:66ch;margin-top:8px;color:#e3e9ff}
+</style>
+<header class="wrap"><nav><a href="index.html">Azmy Ben Chhida</a><a href="https://github.com/azmy1-wq/azmy1-wq.github.io/blob/main/engine.js">Source code</a></nav>
+<h1>Pipeline Lens</h1><p>Paste a GitHub Actions workflow. See how its jobs connect, how long it takes, and what an attacker could use. Your file never leaves this browser.</p></header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:32px;padding-block:28px 56px;align-items:start}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.pick button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:none;font-size:15px}
+.pick button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.ed{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--zone);height:min(760px,calc(100vh - 180px));min-height:340px}
+.ed pre{margin:0;padding:12px 8px 12px 12px;text-align:right;color:var(--soft);font-size:14px;line-height:21px;overflow:hidden;user-select:none;flex:none}
+.ed textarea{flex:1;border:0;resize:none;background:var(--bg);padding:12px;font-size:14px;line-height:21px;white-space:pre;overflow:auto;tab-size:2}.ed textarea:focus{outline:none}.ed:focus-within{outline:3px solid #ffb800;outline-offset:2px}
+.err{margin-top:12px;padding:12px 14px;border-radius:8px;border:1px solid var(--red);color:var(--red)}
+@media(min-width:961px){main>section{position:sticky;top:20px}}
+@media(max-width:960px){main{grid-template-columns:minmax(0,1fr)}.ed{height:340px}}
+@media(pointer:coarse){.ed pre,.ed textarea{font-size:16px;line-height:24px}}
+</style>
+<main class="wrap"><section aria-label="Workflow file"><div class="pick" id="pick" role="group" aria-label="Examples"></div>
+<div class="ed"><pre id="nums" aria-hidden="true"></pre><textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Workflow YAML"></textarea></div>
+<p class="err" id="err" role="alert" hidden></p></section>
+
+<style>
+.res{display:grid;gap:36px}.res.old{opacity:.45}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:0;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.nums dt{color:var(--soft);font-size:14px}.nums dd{margin:2px 0 0;font:600 clamp(22px,2.6vw,32px)/1.1 "Space Grotesk",sans-serif}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 20px;margin-bottom:14px}.head p{color:var(--soft);font-size:15px}
+.scroll{overflow-x:auto}#graph svg{display:block}#graph rect{fill:var(--zone);stroke:var(--line)}#graph .c rect{fill:var(--blue);stroke:var(--blue)}
+#graph text{fill:var(--ink);font:500 14px Inter,sans-serif}#graph text+text{fill:var(--soft);font-size:13px;font-weight:400}#graph .c text{fill:#fff}
+#graph path{fill:none;stroke:var(--line);stroke-width:2}#graph path.c{stroke:var(--link);stroke-width:3}
+@media(max-width:560px){.nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<div class="res" id="res"><dl class="nums" id="stats"></dl>
+<section><div class="head"><h2>Job graph</h2><p>Blue jobs set the total time.</p></div><div class="scroll" id="graph" tabindex="0" role="img" aria-label="Job graph"></div></section>
+
+<style>
+.runs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;align-items:end;margin-bottom:22px}
+.runs button{border:0;background:none;padding:0;font-size:14px;display:grid;gap:4px;align-content:end;height:124px}.runs i{display:block;background:var(--bar);border-radius:4px 4px 0 0}
+.runs button:hover i{background:var(--link)}.runs [aria-pressed=true] i{background:var(--blue)}.runs [aria-pressed=true]{font-weight:600}.runs b{font-weight:inherit;border-top:1px solid var(--line);padding-top:3px}
+.lane{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;align-items:center;margin-top:6px;font-size:14px;color:var(--soft)}
+.lane div{position:relative;height:32px;background:var(--zone);border-radius:4px}
+.lane span{position:absolute;inset-block:0;background:var(--bar);color:var(--ink);border-radius:4px;border-right:2px solid var(--bg);padding:0 8px;line-height:32px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lane span.c{background:var(--blue);color:#fff}
+.axis div{background:none;height:20px;display:flex;justify-content:space-between}
+.dur{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px 24px;margin-top:14px}.dur label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px}.dur label span{overflow-wrap:anywhere}
+.dur input{width:84px;flex:none;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:16px}
+</style>
+<section><div class="head"><h2>Time by number of runners</h2><p id="tip"></p></div><div class="runs" id="runs" role="group" aria-label="Number of runners"></div><div id="lanes"></div></section>
+<section><div class="head"><h2>Minutes per job</h2><p>First guesses, from the steps. Type your real times.</p></div><div class="dur" id="dur"></div></section>
+
+<style>
+.find{list-style:none;margin:0;padding:0}.find li{padding:18px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:84px minmax(0,1fr);gap:4px 16px}
+.lv{font-weight:600;font-size:15px}.high{color:var(--red)}.medium{color:var(--amber)}.low{color:var(--soft)}
+.find p{color:var(--soft);margin-top:4px;max-width:68ch}.find pre{margin:10px 0 0;padding:10px 12px;background:var(--zone);border-radius:6px;font-size:14px;overflow-x:auto}
+.find button{border:0;background:none;padding:8px 0;min-height:44px;color:var(--link);text-decoration:underline;font-size:15px}
+@media(max-width:560px){.find li{grid-template-columns:minmax(0,1fr)}}
+footer{border-top:1px solid var(--line);padding-block:24px 40px;color:var(--soft);font-size:15px}footer p{max-width:80ch}
+</style>
+<section><div class="head"><h2>Review</h2><p id="count" aria-live="polite"></p></div><ul class="find" id="find"></ul></section></div></main>
+<footer class="wrap"><p>The simulation runs every job and ignores <code>if</code> conditions and queue time at GitHub. The review covers 10 common problems, so an empty list does not prove that a workflow is safe. Made by Azmy Ben Chhida with AI assistance.</p></footer>
+
+<script src="js-yaml.min.js"></script><script src="engine.js"></script><script src="samples.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const time = m => m >= 60 ? `${Math.floor(m / 60)} h ${Math.round(m % 60)} min` : `${Math.round(m * 10) / 10} min`;
+const short = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
+const KEY = 'pipeline-lens';
+let flow = null, times = {}, runners = 0, sample = '', timer;
+
+const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+// A draft that holds a secret is not kept in the browser.
+const save = () => { try {
+  const secret = flow && PipelineLens.review(flow).some(f => f.rule === 'secret');
+  secret && !sample ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, JSON.stringify(sample ? { sample, times, runners } : { text: $('src').value, times, runners }));
+} catch {} };
+
+function load(text, id) {
+  sample = id || ''; $('src').value = text; times = {}; runners = 0; $('src').scrollTop = 0; update();
+}
+
+function update() {
+  const text = $('src').value;
+  $('nums').textContent = text.split('\n').map((_, i) => i + 1).join('\n');
+  $('nums').scrollTop = $('src').scrollTop;
+  document.querySelectorAll('#pick button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === sample));
+  try { flow = PipelineLens.parse(text); $('err').hidden = true; }
+  catch (e) {
+    $('err').textContent = (e.line ? `Line ${e.line}. ` : '') + e.message; $('err').hidden = false;
+    $('res').classList.toggle('old', !!flow); $('res').hidden = !flow; return;
+  }
+  $('res').hidden = false; $('res').classList.remove('old');
+  $('dur').innerHTML = flow.jobs.map((j, i) => `<label for="d${i}"><span>${esc(j.id)}${j.runs.length === 1 ? '' : ` × ${j.runs.length}`}</span><input id="d${i}" data-i="${i}" type="number" inputmode="decimal" min="0" max="360" step="0.5" value="${esc(times[j.id] ?? j.estimate)}"></label>`).join('');
+  drawReview(); draw();
+}
+
+function draw() {
+  const { jobs } = flow, best = PipelineLens.criticalPath(jobs, times), most = Math.min(Math.max(1, best.peak), 10);
+  if (!runners || runners > most) runners = Math.min(runners || 3, most);
+  const now = PipelineLens.simulate(jobs, times, runners);
+  const options = Array.from({ length: most }, (_, i) => PipelineLens.simulate(jobs, times, i + 1).total);
+  const hot = new Set(best.path);
+  $('stats').innerHTML = [['Total time', time(now.total)], ['Shortest possible', time(best.total)], ['Runner time used', time(now.work)], ['Jobs run', now.bars.length]]
+    .map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+  drawGraph(jobs, best.path);
+  const top = Math.max(...options, .1);
+  $('runs').innerHTML = options.map((t, i) => `<button type="button" id="r${i + 1}" data-n="${i + 1}" aria-pressed="${i + 1 === runners}" aria-label="${i + 1} runners: ${time(t)}">${Math.round(t * 10) / 10}<i style="height:${Math.max(2, t / top * 68)}px"></i><b>${i + 1}</b></button>`).join('');
+  const enough = options.findIndex(t => t <= best.total + 1e-9) + 1;
+  $('tip').textContent = enough ? `${enough} ${enough === 1 ? 'runner is' : 'runners are'} enough. More would not save time.` : 'More than 10 runners would still save time.';
+  const total = now.total || 1, room = $('lanes').clientWidth - 86;
+  $('lanes').innerHTML = Array.from({ length: now.lanes }, (_, l) => `<div class="lane">Runner ${l + 1}<div>${now.bars.filter(b => b.lane === l).map(b => {
+    const many = jobs.find(j => j.id === b.id).runs.length > 1, name = esc(b.id) + (many ? ' ' + (b.index + 1) : '');
+    return `<span class="${hot.has(b.id) ? 'c' : ''}" style="left:${b.start / total * 100}%;width:${(b.end - b.start) / total * 100}%" title="${name}: ${time(b.end - b.start)}${b.waited ? ', waited ' + time(b.waited) + ' for a runner' : ''}">${(b.end - b.start) / total * room > name.length * 7.5 + 18 ? name : ''}</span>`;
+  }).join('')}</div></div>`).join('') + `<div class="lane axis"><i></i><div><small>0</small><small>${time(now.total)}</small></div></div>`;
+}
+
+function drawGraph(jobs, path) {
+  const W = 150, H = 54, GX = 42, GY = 16, cols = [];
+  for (const j of jobs) (cols[j.level] ||= []).push(j);
+  const tall = Math.max(...cols.map(c => c.length)), height = tall * (H + GY) - GY, at = {};
+  cols.forEach((col, x) => col.forEach((j, y) => at[j.id] = [2 + x * (W + GX), 2 + (height - (col.length * (H + GY) - GY)) / 2 + y * (H + GY)]));
+  const on = (a, b) => path.indexOf(b) > 0 && path[path.indexOf(b) - 1] === a;
+  const lines = jobs.flatMap(j => j.needs.map(n => [n, j.id])).sort((a, b) => on(...a) - on(...b)).map(([a, b]) => {
+    const [x1, y1] = at[a], [x2, y2] = at[b], s = x1 + W, m = x2 - GX / 2;
+    return `<path class="${on(a, b) ? 'c' : ''}" d="M${s} ${y1 + H / 2}C${s + GX / 2} ${y1 + H / 2} ${m} ${y2 + H / 2} ${x2} ${y2 + H / 2}"/>`;
+  }).join('');
+  const boxes = jobs.map(j => { const [x, y] = at[j.id];
+    return `<g class="${path.includes(j.id) ? 'c' : ''}"><title>${esc(j.id)}</title><rect x="${x}" y="${y}" width="${W}" height="${H}" rx="6"/><text x="${x + 12}" y="${y + 23}">${esc(short(j.id, 16))}</text><text x="${x + 12}" y="${y + 42}">${time(Number(times[j.id] ?? j.estimate))}${j.dynamic ? ', matrix unknown' : j.runs.length > 1 ? ` × ${j.runs.length} runs` : ''}</text></g>`; }).join('');
+  const w = cols.length * (W + GX) - GX + 4;
+  $('graph').innerHTML = `<svg width="${w}" height="${height + 4}" viewBox="0 0 ${w} ${height + 4}">${lines}${boxes}</svg>`;
+  $('graph').setAttribute('aria-label', 'Job graph. ' + jobs.map(j => j.id + (j.needs.length ? ' after ' + j.needs.join(' and ') : ' starts first')).join('. '));
+}
+
+function drawReview() {
+  const found = PipelineLens.review(flow), n = l => found.filter(f => f.level === l).length;
+  $('count').textContent = found.length ? ['high', 'medium', 'low'].filter(n).map(l => `${n(l)} ${l}`).join(', ') : '';
+  $('find').innerHTML = found.length ? found.map(f => `<li><span class="lv ${f.level}">${f.level[0].toUpperCase() + f.level.slice(1)}</span><div><h3>${esc(f.title)}</h3><p>${esc(f.detail)}</p><pre>${esc(f.fix)}</pre>${f.line ? `<button type="button" data-line="${f.line}">Show line ${f.line}</button>` : ''}</div></li>`).join('')
+    : '<li><span class="lv low">Clear</span><div><h3>No problem found by these checks</h3></div></li>';
+}
+
+$('pick').innerHTML = SAMPLES.map(s => `<button type="button" id="s-${s.id}" data-id="${s.id}">${esc(s.name)}</button>`).join('');
+$('pick').onclick = e => { const s = SAMPLES.find(x => x.id === e.target.dataset.id); if (s) { load(s.text, s.id); save(); } };
+$('src').oninput = () => { sample = ''; clearTimeout(timer); timer = setTimeout(() => { update(); save(); }, 200); };
+$('src').onscroll = () => $('nums').scrollTop = $('src').scrollTop;
+$('runs').onclick = e => { const b = e.target.closest('button'); if (!b) return; runners = +b.dataset.n; draw(); $('r' + runners).focus(); save(); };
+$('dur').oninput = e => { const v = parseFloat(e.target.value), j = flow.jobs[e.target.dataset.i];
+  if (v >= 0) times[j.id] = Math.min(v, 360); else delete times[j.id]; draw(); save(); };
+$('find').onclick = e => { const line = +e.target.dataset.line; if (!line) return;
+  const t = $('src'), rows = t.value.split('\n'), from = rows.slice(0, line - 1).join('\n').length + (line > 1 ? 1 : 0);
+  t.focus({ preventScroll: true }); t.setSelectionRange(from, from + rows[line - 1].length);
+  t.scrollTop = (line - 6) * parseFloat(getComputedStyle(t).lineHeight); t.closest('.ed').scrollIntoView({ block: 'nearest' }); };
+
+let wide = innerWidth;
+addEventListener('resize', () => { if (flow && innerWidth !== wide) { wide = innerWidth; draw(); } });
+
+const old = read(), pickOld = SAMPLES.find(s => s.id === old.sample);
+if (old.text && !pickOld) load(old.text); else load((pickOld || SAMPLES[0]).text, (pickOld || SAMPLES[0]).id);
+if (old.times || old.runners) { times = old.times || {}; runners = old.runners || 0; update(); }
+}
+</script></body></html>

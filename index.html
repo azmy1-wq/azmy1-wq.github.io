@@ -39,18 +39,18 @@ h1{font-size:clamp(36px,5vw,52px)}.hero p{margin:20px 0 28px;font-size:18px;colo
 </style>
 <header class="band blue"><nav><b>Azmy Ben Chhida</b><div><a href="#work">Work</a><a href="#skills">Skills</a><a href="#contact">Contact</a></div></nav>
 <div class="hero"><div><h1>Full-stack applications, from database to deployment</h1>
-<p>I'm Azmy Ben Chhida. I build web platforms in Python, TypeScript, Java and PHP. See a trading floor that teaches investing with virtual money, and a pipeline analyser you can try right here.</p>
-<div class="go"><a href="#work">See my work</a><a href="pipeline-lens/index.html">Try the live demo</a></div></div>
+<p>I'm Azmy Ben Chhida. I build web platforms in Python, TypeScript, Java and PHP. Every project here has a live demo that runs in your browser.</p>
+<div class="go"><a href="#work">See my work</a><a href="trading-floor-demo.html">Try the simulator</a></div></div>
 <figure class="shot"><img src="bell.jpg" width="1440" height="900" alt="Opening screen of the trading simulator: a golden bell under the words Ring the bell. Open the market."></figure></div></header>
 
 <style>
-.lead{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px 56px;align-items:end;margin-bottom:36px}.lead p{color:var(--soft)}
+.lead{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px 56px;align-items:end;margin-bottom:36px}.lead p{color:var(--soft)}.try{display:inline-flex;align-items:center;justify-self:start;min-height:44px;padding:0 18px;margin-top:16px;border-radius:6px;background:var(--blue);color:#fff;font-weight:600;text-decoration:none}.try:hover{text-decoration:underline}.lead .try{margin-top:0;grid-column:1}
 .nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin:40px 0 0;padding:28px 0;border-block:1px solid var(--line)}
 .nums dt{font:600 clamp(28px,3.6vw,42px)/1 "Space Grotesk",sans-serif;color:var(--link)}.nums dd{margin:8px 0 0;color:var(--soft);font-size:15px}
 @media(max-width:760px){.lead{grid-template-columns:minmax(0,1fr)}.nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <main><section class="band" id="work"><div class="lead"><h2>AI-powered trading floor simulator</h2>
-<p>A FinTech project at ESPRIT, 2026–2027. Users receive virtual capital and trade on real past market days, replayed as if they were live.</p></div>
+<p>A FinTech project at ESPRIT, 2026–2027. Users receive virtual capital and trade on real past market days, replayed as if they were live.</p><a class="try" href="trading-floor-demo.html">Open the live demo</a></div>
 <figure class="shot"><img src="trading.jpg" width="1440" height="900" loading="lazy" alt="Trading screen with a candlestick chart, an order book and a buy and sell form"></figure>
 <dl class="nums"><div><dt>380</dt><dd>backend tests</dd></div><div><dt>69</dt><dd>interface tests</dd></div><div><dt>678,013</dt><dd>real contracts behind the car insurance pricing</dd></div><div><dt>20</dt><dd>video lessons with quizzes</dd></div></dl></section>
 
@@ -79,31 +79,24 @@ h1{font-size:clamp(36px,5vw,52px)}.hero p{margin:20px 0 28px;font-size:18px;colo
 <ol class="flow"><li><b>Browser</b><span>React 19, TypeScript, Vite, three.js</span></li><li><b>nginx</b><span>The only way in, for API calls and WebSocket</span></li><li><b>FastAPI server</b><span>Python 3.13, SQLAlchemy</span></li><li><b>PostgreSQL 17</b><span>Alembic migrations</span></li><li><b>Worker</b><span>Data imports, market replay, scikit-learn models and trading agent, sharing the database</span></li></ol></div></section>
 
 <style>
-.more{margin-top:36px;border-top:1px solid var(--line)}.more article{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr) minmax(0,2fr);gap:8px 32px;padding:28px 0;border-bottom:1px solid var(--line)}
-.more small{display:block;margin-top:6px;font-size:14px;color:var(--soft)}@media(max-width:760px){.more article{grid-template-columns:minmax(0,1fr)}}
+.feat.two{grid-template-columns:repeat(2,minmax(0,1fr));gap:52px 36px}@media(max-width:760px){.feat.two{grid-template-columns:minmax(0,1fr)}}.feat small{display:block;margin-top:10px;font-size:14px;color:var(--soft)}.zone h2{margin-bottom:36px}
 </style>
-<style>
-.lens{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px 56px;align-items:center}.lens p{margin:18px 0 0;color:#e3e9ff}.lens ul{padding-left:20px;margin:18px 0 28px;color:#e3e9ff}.lens li{margin:8px 0}
-@media(max-width:760px){.lens{grid-template-columns:minmax(0,1fr)}}
-</style>
-<section class="band blue" id="lens"><div class="lens"><div><h2>Pipeline Lens</h2><p>Paste a GitHub Actions workflow and see it before it runs. It works entirely in the browser, so the file is never sent anywhere.</p><ul>
-<li>Draws the job graph and finds the chain of jobs that sets the total time.</li><li>Simulates the run on 1 to 10 runners, with matrix builds.</li><li>Checks for 10 common problems, such as exposed tokens and script injection.</li><li>26 automated tests, one of which checks 500 random workflows.</li></ul>
-<div class="go"><a href="pipeline-lens/index.html">Try it live</a><a href="https://github.com/azmy1-wq/azmy1-wq.github.io/tree/main/pipeline-lens">Code</a></div></div>
-<a href="pipeline-lens/index.html" aria-label="Open Pipeline Lens"><figure class="shot"><img src="lens.jpg" width="1440" height="900" loading="lazy" alt="Pipeline Lens showing a workflow file, its job graph and a timeline of runners"></figure></a></div></section>
-
-<section class="band zone"><h2>More projects</h2><div class="more">
-<article><div><h3>Student management pipeline</h3><small>Spring Boot, MySQL, Jenkins, Kubernetes</small></div><p>A Java 17 API for students, departments and enrolments. Jenkins builds it with Maven and pushes the Docker image; Kubernetes manifests run it beside a MySQL database with persistent storage.</p><span>December 2025</span></article>
-<article><div><h3>Resume matcher</h3><small>Python, pytest</small></div><p>Matching resumes to jobs. The synthetic dataset is ready: 300 candidates, 60 jobs and 1,200 outcomes, reproducible byte for byte. The ranking comes next. <a href="https://github.com/azmy1-wq/resume-matcher-ai">Code</a></p><span>In progress</span></article>
-<article><div><h3>Placement job portal</h3><small>Laravel 13, Vue, Inertia</small></div><p>A job portal at its first step: the application base with sign-up, login, email verification and profiles. <a href="https://github.com/azmy1-wq/placement-job-portal">Code</a></p><span>Just started</span></article></div></section>
+<section class="band zone" id="more"><h2>More projects</h2><div class="feat two">
+<article><figure class="shot"><img src="microsure.jpg" width="1440" height="900" loading="lazy" alt="Advisory page of MICROSURE, with a question box and farming topics"></figure><h3>MICROSURE advisory</h3><p>Farmers ask questions, book experts and follow courses. A ranking suggests the best expert for each subject. I built this module in a team platform at ESPRIT.</p><small>Angular, Spring Boot, FastAPI, XGBoost</small><a class="try" href="microsure-demo.html">Open the live demo</a></article>
+<article><figure class="shot"><img src="onthego.jpg" width="1440" height="900" loading="lazy" alt="Administration page of On The Go with charts of flights by destination and company"></figure><h3>On The Go, a travel app</h3><p>Flights, car rental, hikes and trip expenses, with date bookings, PDF sheets, QR codes and statistics. A team project at ESPRIT.</p><small>PHP, Symfony 6.4, Doctrine, Twig</small><a class="try" href="on-the-go-demo.html">Open the live demo</a></article>
+<article><figure class="shot"><img src="portal.jpg" width="1440" height="900" loading="lazy" alt="Placement portal with a list of open internships and jobs"></figure><h3>Placement portal</h3><p>Students apply with a letter and a PDF resume, companies answer. A resume opens only for its student and that company.</p><small>PHP, Laravel 13, Vue, Inertia. <a href="https://github.com/azmy1-wq/placement-job-portal">Code</a></small><a class="try" href="placement-portal-demo.html">Open the live demo</a></article>
+<article><figure class="shot"><img src="matcher.jpg" width="1440" height="900" loading="lazy" alt="Resume matcher listing jobs with a score and the reasons for it"></figure><h3>Resume matcher</h3><p>Scores a resume against jobs and explains every point. On invented data, its simple rule does as well as a trained model.</p><small>Python, FastAPI, scikit-learn. <a href="https://github.com/azmy1-wq/resume-matcher-ai">Code</a></small><a class="try" href="resume-matcher-demo.html">Open the live demo</a></article>
+<article><figure class="shot"><img src="lens.jpg" width="1440" height="900" loading="lazy" alt="Pipeline Lens showing the jobs of a workflow and their timeline"></figure><h3>Pipeline Lens</h3><p>Paste a GitHub Actions workflow: it draws the jobs, simulates the run and points out ten kinds of problems. The file stays in your browser.</p><small>JavaScript, no framework. <a href="https://github.com/azmy1-wq/azmy1-wq.github.io">Code</a></small><a class="try" href="pipeline-lens.html">Open the live demo</a></article>
+<article><figure class="shot"><img src="student-api.jpg" width="1440" height="900" loading="lazy" alt="Request form of the student management API, with the answer below"></figure><h3>Student management pipeline</h3><p>A Java 17 and Spring Boot API with its delivery: Jenkins builds and tests it, Docker packages it, and Kubernetes manifests run it beside MySQL.</p><small>Java, Spring Boot, Jenkins, Kubernetes. <a href="https://github.com/azmy1-wq/projet-devops1">Code</a></small><a class="try" href="student-api-demo.html">Send it a request</a></article></div></section>
 
 <style>
 .sk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;margin-top:36px}.sk p{margin-top:10px;color:var(--soft)}
 @media(max-width:760px){.sk{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <section class="band" id="skills"><h2>Tools used in these projects</h2><div class="sk">
-<div><h3>Backend</h3><p>Python, FastAPI, SQLAlchemy, Java, Spring Boot, PHP, Laravel</p></div>
-<div><h3>Frontend</h3><p>TypeScript, JavaScript, React, Vite, three.js, Vue, Inertia</p></div>
-<div><h3>Data and AI</h3><p>PostgreSQL, MySQL, scikit-learn, SHAP</p></div>
+<div><h3>Backend</h3><p>Python, FastAPI, SQLAlchemy, Java, Spring Boot, PHP, Laravel, Symfony</p></div>
+<div><h3>Frontend</h3><p>TypeScript, JavaScript, React, Angular, Vite, three.js, Vue, Inertia, Twig</p></div>
+<div><h3>Data and AI</h3><p>PostgreSQL, MySQL, scikit-learn, XGBoost, SHAP</p></div>
 <div><h3>Delivery</h3><p>Docker, Kubernetes, Jenkins, GitHub Actions, nginx</p></div></div></section></main>
 
 <footer class="band blue" id="contact"><h2>Get in touch</h2><style>.ct{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin:32px 0 0}.ct dt{color:#dbe3ff;font-size:15px}.ct dd{margin:6px 0 0;font-size:18px;font-weight:500;overflow-wrap:anywhere}@media(max-width:760px){.ct{grid-template-columns:minmax(0,1fr)}}</style>

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Student management API: live demo</title>
+<meta name="description" content="Send requests to the student management API, answered in your browser with invented data.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0d14,#eef1fb);--soft:light-dark(#4a5064,#aab2cc);--zone:light-dark(#eef2ff,#131a30);--line:light-dark(#cdd6f5,#2a3458);--link:light-dark(#1240e0,#9db2ff)}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+header{background:#1240e0;color:#fff;padding:18px max(20px,calc((100vw - 1160px)/2)) 32px}header a{color:#fff;display:inline-flex;min-height:44px;align-items:center}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;margin:0}h1{font-size:clamp(30px,4.5vw,44px);margin:10px 0 12px}h2{font-size:22px;margin:0 0 14px}p{margin:0;max-width:70ch}
+main{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:28px 40px;padding:36px max(20px,calc((100vw - 1160px)/2)) 64px}
+@media(max-width:800px){main{grid-template-columns:minmax(0,1fr)}}
+.pick{display:grid;gap:8px}.pick button{display:flex;gap:10px;align-items:center;text-align:left;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:none;color:inherit;font:inherit;cursor:pointer}.pick button:hover,.pick button[aria-pressed=true]{background:var(--zone);border-color:var(--link)}
+.pick b{font-size:13px;color:var(--link);width:56px;flex:none}
+form{display:grid;gap:14px}label{display:grid;gap:6px;font-weight:500}.row{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px}
+select,input,textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:inherit;font:15px/1.5 ui-monospace,Menlo,Consolas,monospace}textarea{min-height:190px;resize:vertical}
+.send{justify-self:start;min-height:48px;padding:0 24px;border:0;border-radius:6px;background:#1240e0;color:#fff;font:600 16px Inter,sans-serif;cursor:pointer}
+:focus-visible{outline:3px solid #ffb800;outline-offset:2px}
+.answer{margin-top:28px}.status{font-weight:600;margin-bottom:10px}pre{margin:0;padding:16px;background:var(--zone);border-radius:8px;overflow:auto;max-height:460px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace}
+[hidden]{display:none!important}
+</style></head><body>
+<header><a href="index.html#more">Back to the portfolio</a><h1>Student management API</h1><p>Send a request and read the answer. The addresses, fields and status codes follow the Java project. Here, a JavaScript version answers in your browser, with invented data that resets when you reload.</p></header>
+<main><section><h2>Try a request</h2><div class="pick" id="pick"></div></section>
+<section><form id="form"><h2>Request</h2><div class="row"><label>Method<select id="method"><option>GET</option><option>POST</option><option>PUT</option><option>DELETE</option></select></label><label>Address<input id="path" spellcheck="false" autocomplete="off"></label></div>
+<label id="bodyBox">Body (JSON)<textarea id="body" spellcheck="false"></textarea></label><button class="send">Send</button></form>
+<div class="answer" aria-live="polite"><h2>Answer</h2><p class="status" id="status"></p><pre id="out" tabindex="0"></pre></div></section></main>
+<script>// The student API of this project, answered in the browser for the online demo.
+// Same addresses, fields and status codes as the Spring controllers. Data is invented.
+(function (root) {
+  const REASONS = { 200: 'OK', 400: 'Bad Request', 404: 'Not Found', 405: 'Method Not Allowed', 500: 'Internal Server Error' };
+  class Stop extends Error { constructor(status) { super(REASONS[status]); this.status = status; } }
+  const FIELDS = {
+    department: ['name', 'location', 'phone', 'head'],
+    student: ['firstName', 'lastName', 'email', 'phone', 'dateOfBirth', 'address'],
+    enrollment: ['enrollmentDate', 'grade', 'status'],
+  };
+  const ID = { department: 'idDepartment', student: 'idStudent', enrollment: 'idEnrollment', course: 'idCourse' };
+  const LINKS = { department: {}, student: { department: 'department' }, enrollment: { student: 'student', course: 'course' } };
+  const STATUS = ['ACTIVE', 'COMPLETED', 'DROPPED', 'FAILED', 'WITHDRAWN'];
+
+  function createApi() {
+    const table = { department: new Map(), student: new Map(), course: new Map(), enrollment: new Map() };
+    const last = { department: 0, student: 0, course: 0, enrollment: 0 };
+
+    const show = (kind, row) => {
+      const out = { ...row };
+      for (const [field, target] of Object.entries(LINKS[kind] ?? {})) out[field] = row[field] == null ? null : show(target, table[target].get(row[field]));
+      return out;
+    };
+    const number = value => { if (!/^-?\d+$/.test(value)) throw new Stop(400); return Number(value); };
+    const realDate = text => /^\d{4}-\d\d-\d\d$/.test(text) && !Number.isNaN(Date.parse(text)) && new Date(text).toISOString().startsWith(text);
+
+    function save(kind, body) {
+      if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Stop(400);
+      const row = { [ID[kind]]: body[ID[kind]] ?? null };
+      for (const field of FIELDS[kind]) {
+        const value = body[field] ?? null;
+        if (value !== null && /[dD]ate/.test(field) && !realDate(String(value))) throw new Stop(400);
+        if (value !== null && field === 'status' && !STATUS.includes(value)) throw new Stop(400);
+        row[field] = field === 'grade' && value !== null ? Number(value) : value;
+      }
+      for (const [field, target] of Object.entries(LINKS[kind])) {
+        const id = body[field]?.[ID[target]] ?? null;
+        if (id !== null && !table[target].has(id)) throw new Stop(500);
+        row[field] = id;
+      }
+      // save() inserts a row without a number, and refuses a number that is not in the table.
+      if (row[ID[kind]] === null) row[ID[kind]] = ++last[kind];
+      else if (!table[kind].has(row[ID[kind]])) throw new Stop(500);
+      table[kind].set(row[ID[kind]], row);
+      return show(kind, row);
+    }
+    const remove = (kind, id) => {
+      const used = Object.entries(LINKS).some(([other, links]) => Object.entries(links).some(([field, target]) => target === kind && [...table[other].values()].some(row => row[field] === id)));
+      if (used) throw new Stop(500); // The database refuses: another row still points to this one.
+      table[kind].delete(id);
+      return null;
+    };
+    const one = (kind, id) => { if (!table[kind].has(id)) throw new Stop(404); return show(kind, table[kind].get(id)); };
+
+    const routes = {};
+    const add = (base, name, all, kind) => Object.assign(routes, {
+      [`${base}/getAll${all}`]: ['GET', () => [...table[kind].values()].map(row => show(kind, row))],
+      [`${base}/get${name}/{id}`]: ['GET', id => one(kind, id)],
+      [`${base}/create${name}`]: ['POST', (_, body) => save(kind, body)],
+      [`${base}/update${name}`]: ['PUT', (_, body) => save(kind, body)],
+      [`${base}/delete${name}/{id}`]: ['DELETE', id => remove(kind, id)],
+    });
+    add('/students', 'Student', 'Students', 'student');
+    add('/Department', 'Department', 'Department', 'department');
+    add('/Enrollment', 'Enrollment', 'Enrollment', 'enrollment');
+
+    [['Computer Science', 'Block A'], ['Civil Engineering', 'Block C']].forEach(([name, location]) => save('department', { name, location, phone: null, head: null }));
+    table.course.set(1, { idCourse: 1, name: 'Databases', code: 'DB101', credit: 4, description: null }); last.course = 1;
+    [['Lina', 'Sample', 1], ['Adam', 'Example', 1], ['Sara', 'Demo', 2]].forEach(([firstName, lastName, department]) => save('student', { firstName, lastName, email: `${firstName.toLowerCase()}@example.com`, dateOfBirth: '2004-05-12', department: { idDepartment: department } }));
+    save('enrollment', { enrollmentDate: '2026-09-15', grade: 15.5, status: 'ACTIVE', student: { idStudent: 1 }, course: { idCourse: 1 } });
+
+    function call(method, path, text = '') {
+      const fail = status => ({ status, reason: REASONS[status], body: { timestamp: new Date().toISOString(), status, error: REASONS[status], path } });
+      const clean = path.split('?')[0];
+      let route = routes[clean], id;
+      if (!route) { const cut = clean.lastIndexOf('/'); route = routes[clean.slice(0, cut) + '/{id}']; id = clean.slice(cut + 1); }
+      if (!route || id === '') return fail(404);
+      if (route[0] !== method) return fail(405);
+      try {
+        let body;
+        if (method === 'POST' || method === 'PUT') { try { body = JSON.parse(text); } catch { throw new Stop(400); } }
+        return { status: 200, reason: 'OK', body: route[1](id === undefined ? undefined : number(id), body) };
+      } catch (error) { if (error instanceof Stop) return fail(error.status); throw error; }
+    }
+    return { call };
+  }
+  if (typeof module !== 'undefined') module.exports = { createApi }; else root.StudentApi = { createApi };
+})(this);
+</script>
+<script>
+const api = StudentApi.createApi(), $ = id => document.getElementById(id), text = value => JSON.stringify(value, null, 2);
+const student = { firstName: 'Mariem', lastName: 'Sample', email: 'mariem@example.com', dateOfBirth: '2005-01-20', department: { idDepartment: 1 } };
+const examples = [
+  ['List all students', 'GET', '/students/getAllStudents'],
+  ['Read one student', 'GET', '/students/getStudent/1'],
+  ['Add a student', 'POST', '/students/createStudent', student],
+  ['Change a student', 'PUT', '/students/updateStudent', { idStudent: 1, ...student, firstName: 'Lina' }],
+  ['Delete a student', 'DELETE', '/students/deleteStudent/2'],
+  ['Ask for a student who does not exist', 'GET', '/students/getStudent/99'],
+  ['Send a wrong date', 'POST', '/students/createStudent', { ...student, dateOfBirth: '2005-02-31' }],
+  ['List the departments', 'GET', '/Department/getAllDepartment'],
+  ['Delete a department that has students', 'DELETE', '/Department/deleteDepartment/1'],
+  ['List the enrollments', 'GET', '/Enrollment/getAllEnrollment'],
+];
+const showBody = () => { $('bodyBox').hidden = !['POST', 'PUT'].includes($('method').value); };
+function send() {
+  const path = $('path').value.trim();
+  const answer = path.startsWith('/student/') ? api.call($('method').value, path.slice(8), $('body').value) : { status: 404, reason: 'Not Found', body: { note: 'Every address starts with /student/' } };
+  $('status').textContent = `${answer.status} ${answer.reason}`;
+  $('out').textContent = answer.body === null ? '(empty answer)' : text(answer.body);
+}
+examples.forEach(([name, method, path, body]) => {
+  const button = document.createElement('button'); button.type = 'button'; button.setAttribute('aria-pressed', 'false');
+  const tag = document.createElement('b'); tag.textContent = method; button.append(tag, name);
+  button.onclick = () => { for (const other of $('pick').children) other.setAttribute('aria-pressed', String(other === button)); $('method').value = method; $('path').value = '/student' + path; $('body').value = body ? text(body) : ''; showBody(); send(); };
+  $('pick').append(button);
+});
+$('method').onchange = showBody; $('form').onsubmit = event => { event.preventDefault(); send(); };
+$('pick').firstChild.click();
+</script></body></html>
