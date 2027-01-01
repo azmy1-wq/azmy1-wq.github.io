@@ -11,6 +11,7 @@ The portfolio is at https://azmy1-wq.github.io (`index.html`). This repository a
 | `on-the-go-demo.html` | On The Go (team project at ESPRIT) |
 | `placement-portal-demo.html` | Placement portal |
 | `resume-matcher-demo.html` | Resume matcher |
+| `chaines-demo.html` | Private video channels |
 | `student-api-demo.html` | Student management API |
 | `pipeline-lens.html` | Pipeline Lens, described below |
 
